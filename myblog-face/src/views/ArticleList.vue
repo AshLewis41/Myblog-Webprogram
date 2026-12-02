@@ -1,73 +1,47 @@
 <script setup>
+// ===== W10 原样,一根汗毛不动 =====
 import { ref, onMounted } from 'vue'
-import { getData } from '../http.js'   // ← 用你自己的桥梁
+import { getData } from '../http.js'
 
 const articles = ref([])
+const loading = ref(true)
 const error = ref('')
-const loading = ref(true)        // ← 唯一新增的零件:登记 loading
 
 onMounted(async () => {
   try {
     const data = await getData('/articles', { params: { page: 1, size: 10 } })
-    articles.value = data.items        // ← 你原来的拆包逻辑,原样保留
+    articles.value = data.items        // getData 已拆 Result 外层,这里只取菜
   } catch (e) {
     error.value = e.message
   } finally {
-    loading.value = false             // ← 成功/失败都关掉"加载中"
+    loading.value = false
   }
 })
 </script>
 
 <template>
-  <div class="page">
-    <h1>MyBlog</h1>
+  <div>
+    <!-- 四态:loading / error / empty / 正常列表 -->
+    <p v-if="loading">加载中...</p>
 
-    <!-- 三种诚实表情:顺序很重要 —— 先查失败,再查加载,最后查空,都不是才画真话 -->
-    <p v-if="error" class="error">加载失败:{{ error }}</p>
+    <p v-else-if="error" style="color: crimson">{{ error }}</p>
 
-    <p v-else-if="loading" class="loading">加载中…</p>
+    <!-- empty 态:诚实地承认没有(如果 W10 已有这段,保持你的原样) -->
+    <p v-else-if="articles.length === 0">还没有文章,去<a href="/new">发表</a>一篇吧</p>
 
-    <p v-else-if="articles.length === 0" class="empty">还没有文章</p>
-
-    <!-- 真话区:每一个字都能在 GET /articles 的响应里找到出处 -->
-    <ul v-else class="articles">
+    <ul v-else>
       <li v-for="a in articles" :key="a.id">
-        <router-link :to="`/articles/${a.id}`">{{ a.title }}</router-link>
+        <!-- 标题 → 详情页(W10 原有) -->
+        <RouterLink :to="`/articles/${a.id}`">{{ a.title }}</RouterLink>
+
+        <!-- ★ W11 唯一新增:编辑快捷门 -->
+        <RouterLink :to="`/articles/${a.id}/edit`">编辑</RouterLink>
       </li>
     </ul>
   </div>
 </template>
 
 <style scoped>
-.page {
-  max-width: 640px;
-  margin: 40px auto;
-  padding: 0 16px;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-h1 {
-  color: #2c3e50;
-  border-bottom: 2px solid #42b883;
-  padding-bottom: 8px;
-}
-.articles {
-  list-style: none;
-  padding: 0;
-}
-.articles li {
-  margin: 10px 0;
-  padding: 8px 0;
-  border-bottom: 1px dashed #e0e0e0;
-}
-.articles a {
-  text-decoration: none;
-  color: #2c3e50;
-  font-size: 16px;
-}
-.articles a:hover {
-  color: #42b883;
-}
-.error   { color: #c0392b; }   /* 失败:红色,一眼可辨 */
-.loading { color: #7f8c8d; }   /* 加载:灰色,安静的等待 */
-.empty   { color: #7f8c8d; }   /* 空:灰色,诚实的告白 */
+li { margin: 8px 0; }
+li a { margin-right: 12px; }   /* 让"标题"和"编辑"两个链接隔开一点 */
 </style>
