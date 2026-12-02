@@ -1,37 +1,44 @@
+// ===== src/http.js =====
 import axios from 'axios'
 
 /**
- * 共享客户端(桥墩):一次创建,处处引入。
- * 后端地址从此只住在这里一个地方 ——
- * 开工前数出来的 N 处硬编码,本周起收敛为 1。
- * 十页之后要换后端地址?只改这一行。
+ * 共享客户端(W10 原样):后端地址只住在这里一处。
+ * 页面永远不认识 8080 —— 全项目唯一知道后端在哪的文件。
  */
 export const http = axios.create({
-    baseURL: 'http://localhost:8080' ,
+    baseURL: 'http://localhost:8080',
 })
 
 /**
- * Result 助手(桥的拆包员):拥有"饭盒"的读法 ——
- * 看第一格 code 对不对,拆第三格 data 出来。
- * 页面从此不用知道 Result 的存在,只管拿纯数据。
- * (Week08 定契约 → Week09 首次吃 → Week10 由专人拆包)
+ * Result 助手(W10 原样):读信的拆包员。
+ * 先读饭盒第一格(code),再拆第三格(data)。
  */
 export async function getData(url, config) {
     const { data: body } = await http.get(url, config)
     if (body.code !== 0) {
-        // 成功判定住在这里,只此一处 —— 改读法只改这里,页面集体无感
         throw new Error(body.message || 'request failed')
     }
-    return body.data   // ← 拆包后返回纯数据
+    return body.data
 }
 
-axios.interceptors.response.use(
-    res => {
-        console.log('[axios 响应]', res.config.url, res.status)
-        return res
-    },
-    err => {
-        console.error('[axios 报错]', err.config?.url, err.message)
-        return Promise.reject(err)
+/**
+ * ★ 本周新增:send —— 寄信的内部引擎。
+ * 与 getData 同一套规矩:先读 Result 第一格(code),再拆第三格(data)。
+ * 页面不直接认识 Result —— 写和读共用一个"契约读法"。
+ */
+async function send(method, url, payload) {
+    const { data: body } = await http[method](url, payload)
+    if (body.code !== 0) {                                    // ★ HTTP 200 ≠ 接受,先看 code
+        throw new Error(body.message || 'request failed')      // ★ 守住"失败也 toast"的坑
     }
-)
+    return body.data                                         // ★ 失败抛错,成功才拆包放行
+}
+
+/**
+ * ★ 本周新增:两个寄信出口。
+ * 页面只调用这两个名字,和 getData 并排站在桥的同一侧。
+ */
+export const postData = (url, payload) => send('post', url, payload)
+// ★ 发表文章走这里
+export const putData  = (url, payload) => send('put',  url, payload)
+// ★ 编辑文章走这里
