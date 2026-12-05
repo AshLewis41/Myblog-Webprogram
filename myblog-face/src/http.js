@@ -38,7 +38,6 @@ async function send(method, url, payload) {
  * ★ 本周新增:两个寄信出口。
  * 页面只调用这两个名字,和 getData 并排站在桥的同一侧。
  */
-export const postData = (url, payload) => send('post', url, payload)
-// ★ 发表文章走这里
-export const putData  = (url, payload) => send('put',  url, payload)
-// ★ 编辑文章走这里
+export const postData = (url, payload) => send('post', url, payload)   // ★ 发表文章走这里
+export const putData  = (url, payload) => send('put',  url, payload)   // ★ 编辑文章走这里
+export const deleteData = (url) => send('delete', url, null)   // ★ 一行:桥学会递"拆字条"

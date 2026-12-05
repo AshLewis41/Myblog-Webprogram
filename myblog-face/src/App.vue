@@ -8,6 +8,7 @@
       <nav>
         <RouterLink to="/">文章列表</RouterLink>
         <RouterLink to="/new">发表文章</RouterLink>
+        <RouterLink to="/journey">岁月足迹</RouterLink>
       </nav>
     </header>
     <main>
