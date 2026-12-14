@@ -38,3 +38,4 @@ target/
 # 忽略配置文件，防止密码泄露
 application.properties
 application.yml
+application-local.properties

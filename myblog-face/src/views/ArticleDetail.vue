@@ -3,7 +3,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useRouter } from 'vue-router'
-import { getData, deleteData  } from '../http.js'
+import { getData, deleteData,postData  } from '../http.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -14,6 +14,9 @@ const article = ref(null)             // ★ 单对象不是数组,拆包用 dat
 const loading = ref(true)
 const error = ref('')
 
+const summary = ref('')          // 建议面板
+const summarizing = ref(false)
+const summaryError = ref('')
 
 async function remove() {                                       // ★ 新:整个删除逻辑
   if (!confirm('确定删除这篇文章?此操作不可撤销。')) return     // 破坏性动作问第二句(必须在发请求前)
@@ -38,6 +41,21 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
+async function askSummary() {
+  summary.value = ''; summaryError.value = ''; summarizing.value = true
+  try {
+    const data = await postData('/ai/articles/summarize', {
+      articleId: Number(route.params.id),   // 只送 id,不送正文;params 是字符串,转数字
+    })
+    summary.value = data.summary            // send 引擎已查过 code,走到这里必是真话
+  } catch (e) {
+    summaryError.value = e.message          // 诚实的失败:后端说什么就显示什么
+  } finally {
+    summarizing.value = false
+  }
+}
+
 </script>
 
 <template>
@@ -58,6 +76,22 @@ onMounted(async () => {
 
      <!-- ★ 改动:两个操作装进同一排,统一发制服 -->
      <div class="actions">
+     <!-- AI 建议:AI 起草,人拍板 -->
+     <section class="ai-panel">
+       <div class="ai-head">
+         <h3>AI 摘要</h3>
+         <button class="btn btn-primary" :disabled="summarizing" @click="askSummary">
+           {{ summarizing ? 'AI 思考中...' : '生成 AI 摘要' }}
+         </button>
+       </div>
+       <p v-if="summaryError" class="msg msg-error">{{ summaryError }}</p>
+       <p v-else-if="summarizing" class="ai-loading">大脑正在读这篇文章...</p>
+       <div v-else-if="summary" class="ai-suggestion">
+         <span class="ai-tag">建议 —— 请对照原文核验后再采用</span>
+         <p class="ai-text">{{ summary }}</p>
+       </div>
+     </section>
+
        <RouterLink class="btn btn-primary" :to="`/articles/${id}/edit`">编辑这篇文章</RouterLink>
        <button class="btn btn-danger" :disabled="removing" @click="remove">
          {{ removing ? '删除中...' : '删除这篇文章' }}
@@ -104,5 +138,13 @@ h1 { margin: 0 0 16px; font-size: 24px; line-height: 1.4; }
 .btn-danger:hover { background: #b91c1c; }
 /* 禁用态:删除中防止手抖连点 */
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.ai-panel { margin-top: 16px; background: #f9fafb; border: 1px dashed #d1d5db;
+            border-radius: 12px; padding: 14px 18px; }
+.ai-head { display: flex; justify-content: space-between; align-items: center; }
+.ai-head h3 { margin: 0; font-size: 15px; color: #374151; }
+.ai-loading { color: #6b7280; font-size: 14px; margin: 10px 0 0; }
+.ai-suggestion { margin-top: 10px; }
+.ai-tag { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px;
+          background: #fef3c7; color: #92400e; }   /* 琥珀 = 草稿/建议,不是定稿 */
+.ai-text { margin: 8px 0 0; line-height: 1.7; white-space: pre-wrap; color: #374151; }
 </style>
-
