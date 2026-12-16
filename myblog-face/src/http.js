@@ -41,3 +41,6 @@ async function send(method, url, payload) {
 export const postData = (url, payload) => send('post', url, payload)   // ★ 发表文章走这里
 export const putData  = (url, payload) => send('put',  url, payload)   // ★ 编辑文章走这里
 export const deleteData = (url) => send('delete', url, null)   // ★ 一行:桥学会递"拆字条"
+
+// http.js —— 追加一行:
+export const API_BASE = 'http://localhost:8080'
